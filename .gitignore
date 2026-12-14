@@ -1,0 +1,17 @@
+# compiled programs from the PC3 host toolchain
+*.bc
+
+# Python
+__pycache__/
+*.pyc
+
+# preview renders
+*.png
+
+# editors and OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
