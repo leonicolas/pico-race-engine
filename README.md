@@ -472,7 +472,7 @@ Colours that alternate per segment are kept on different indices. The mono style
 ### On the device
 
 - **`bench.bas`** is a standalone test with no includes. From the engine folder run `RUN "bench.bas"`. It PASS/FAILs the firmware assumptions (MODE 2 size, layer and framebuffers, palette indices, `WARPH`) and times the hot drawing commands. Run it first on new firmware.
-- **`diag.bas`** uses the game's data. From the game folder run `CMM2 RUN "engine/diag.bas"`. It reports the chosen drawing paths, shows the sprite atlas, and shows and times both renderers at the start line and in the first tunnel.
+- **`diag.bas`** uses the game's data. From the game folder run `CMM2 RUN "engine/diag.bas"`. It reports the chosen drawing paths, shows the sprite atlas, and shows and times both renderers at the start line and in the first tunnel. With the fast renderer it then prints a per-phase profile (projection, background, road rows, AFFINE, sprites, present, game logic) averaged over 30 views along the track, with the old per-row road loop timed alongside for comparison.
 
 ### On the PC
 

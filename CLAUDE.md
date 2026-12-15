@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A data-driven pseudo-3D racing engine in MMBasic for the **Pico Computer 3**, used by games as a git submodule (normally at `<game>/engine/`; the first game is Hyperlane, repo `pico-hyperlane`). Tracks, palettes, backgrounds, parallax layers, tunnels, hills and trackside elements come from text files; vehicles and objects from a vector shape file. `README.md` is the user documentation: how to add the engine to a game, a minimal game, the API, tuning variables, and the data formats. Keep it in step with the code.
 
-The engine has **no data of its own**: `diag.bas` and the PC tools run against a game's `shapes.dat` and `tracks/`. To work on the engine, work inside a game checkout (`pico-hyperlane/racer/engine/`), commit here, then commit the submodule bump in the game.
+The engine has **no data of its own**: `diag.bas` and the PC tools run against a game's `shapes.dat` and `tracks/`. To work on the engine, work inside a game checkout (`pico-hyperlane/engine/`), commit here, then commit the submodule bump in the game.
 
 ## Target platform
 
@@ -24,7 +24,7 @@ python3 tools/preview.py ../tracks/harbor.trk 120 out.png [--px -0.5] [--bank 1]
 python3 tools/preview.py ../tracks/canyon.trk 0 sheet.png --sheet 12 --cars --scale 1
 ```
 
-On the device: `bench.bas` (plain `RUN`, no includes) PASS/FAILs the firmware assumptions and times the hot primitives; `diag.bas` (`CMM2 RUN "engine/diag.bas"` from the game folder) reports the draw mode and fast mode, shows the atlas, and times both renderers at the start line and the first tunnel. There is no emulator, so `check.py` and `preview.py` are the only PC verification; physics/AI/race logic has no PC port, and firmware behaviour must be confirmed on the device.
+On the device: `bench.bas` (plain `RUN`, no includes) PASS/FAILs the firmware assumptions and times the hot primitives; `diag.bas` (`CMM2 RUN "engine/diag.bas"` from the game folder) reports the draw mode and fast mode, shows the atlas, and times both renderers at the start line and the first tunnel, then prints a per-phase ms/frame profile of the fast renderer (`Profile`). There is no emulator, so `check.py` and `preview.py` are the only PC verification; physics/AI/race logic has no PC port, and firmware behaviour must be confirmed on the device.
 
 `tools/engine.py` is a Python port of the loaders, palette reduction and both renderers (`render`, `render_fast`), used by the other two tools. Keep it in step with `track.inc`/`shapes.inc`/`palette.inc`/`render.inc`/`fast.inc`/`bg.inc`. It reads `CONST`s from `globals.inc` and the defaults assigned in `EngineDefaults` (`core.inc`), keyed by upper-case name without suffix (`K["CAMDEPTH"]`).
 
@@ -48,8 +48,8 @@ Trackside objects and ships are **vector shapes** (polygon lists, units of road 
 
 Steps 2–3 above are the **polygon renderer**, kept as the fallback. When `DetectFast` (from `VideoInit`) finds that `FRAMEBUFFER AFFINE` and `BLIT RESIZE` exist and draw into F, `RenderScene` uses `RenderFast`:
 
-- **Road by AFFINE:** road, rumble strips, lane marks and start chequer are drawn once per track into `TEX_ROWS%` rows at the bottom of atlas 2 (`BuildRoadTex`). Pass 1 (far→near) draws each slice's ground band as one `BOX` and fills per-row `aU%/aV%/aDU%`; one `FRAMEBUFFER AFFINE 2, F, …, edge -1` draws every road row. Rows without road keep `u` off the texture so they are left unchanged.
-- **Sprites by BLIT RESIZE:** `BuildSprites` renders every shape the track uses, the player ship (3 banks, at its on-screen size, scaled by `camDepth!`/`playerZ!`) and each opponent's ship (own body colour) into the atlas rows between the background layers and the road texture (shelf-packed, scenery shrunk from 40 to 16 px until it fits). Pass 2 draws each with one `BLIT RESIZE …, 0`. A shape magnified more than `SPR_UP!` falls back to polygons, except rectangle-only shapes, which scale cleanly.
+- **Road by AFFINE:** road, rumble strips, lane marks and start chequer are drawn once per track into `TEX_ROWS%` rows at the bottom of atlas 2 (`BuildRoadTex`). Pass 1 (`RoadRows`, far→near) draws each slice's ground band as one `BOX` and records each screen row's road width/centre (`rW!/rX!`) and texture row (`aV%`) — short slices with a BASIC loop, slices of `ROW_VEC%`+ rows with `MATH SCALE/ADD` ramps copied in by `MEMORY COPY FLOAT` — then turns all rows into `aU%/aDU%` with whole-array `MATH` (`C_DIV`, `C_MUL`, `CLAMP` for the no-road mask); one `FRAMEBUFFER AFFINE 2, F, …, edge -1` draws every road row. Rows without road keep `u` off the texture so they are left unchanged.
+- **Sprites by BLIT RESIZE:** `BuildSprites` renders every shape the track uses, the player ship (3 banks, at its on-screen size, scaled by `camDepth!`/`playerZ!`) and each opponent's ship (own body colour) into the atlas rows between the background layers and the road texture (shelf-packed, scenery shrunk from 40 to 16 px until it fits). Pass 2 (`DrawThings`) draws each with one `BLIT RESIZE …, 0`. A shape magnified more than `SPR_UP!` falls back to polygons, except rectangle-only shapes, which scale cleanly.
 - **Tunnels** are 3 `BOX`es per slice. Portals and magnified shapes are drawn immediately (`immMode%`: `Quad`/`EmitShape` issue `TRIANGLE`s).
 - Shapes behind a hill crest are cut off at the crest row `qClip%(i)`.
 

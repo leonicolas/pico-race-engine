@@ -31,8 +31,12 @@
 
 ' Test AFFINE and BLIT RESIZE on this firmware: draw into F, show, read back.
 SUB DetectFast
-  LOCAL e1%, e2%, bg%
+  LOCAL e1%, e2%, bg%, k%
   fastMode% = 0
+  FOR k% = 0 TO SH% - 1
+    rRamp!(k%) = k%
+  NEXT k%
+  MATH SET 65536 * HW% / (1 + RUMBLE_W!), rTk!()
   FRAMEBUFFER WRITE 2
   CLS 0
   BOX 0, TEX_Y%, SW%, 1, 0, RGB(255, 255, 255), RGB(255, 255, 255)
@@ -289,24 +293,33 @@ SUB DrawThing(sp%, s%, x!, y!, sc!, body%)
 END SUB
 
 SUB RenderFast
-  LOCAL base%, camOff!, i%, s%, f%, alt%, k%, c%, o%, o1%, ip%, n0%
-  LOCAL ya%, yb%, xa!, xb!, wa!, wb!, u!, fr!, yca!, ycb!, ex!, pf!
-  LOCAL y0%, y1%, r%, v%, du%, xc!, w!, dX!, dW!, h!, tk!, la!, lb!, ra!, rb!
+  LOCAL base%, camOff!, ip%, pf!
   base% = INT(camZ! / SEG_LEN!)
   camOff! = camZ! - base% * SEG_LEN!
   ProjectTrack base%, camOff!
   PlaceCars camOff!
+  ' segment holding the player ship, and how far into it
   pf! = (playerZ! + camOff!) / SEG_LEN!
   ip% = INT(pf!)
   INC pf!, -ip%
-  tk! = 65536 * HW% / (1 + RUMBLE_W!)
   nBlit% = 0
   nClipped% = 0
   FRAMEBUFFER WRITE F
   DrawBackground
-  ' ---- pass 1, far->near: ground band per slice + the road rows ----
-  ARRAY SET -262144, aU%()
-  ARRAY SET 0, aDU%()
+  RoadRows
+  FRAMEBUFFER AFFINE 2, F, aU%(), aV%(), aDU%(), aDV%(), 1, 0, 0, SW%, -1
+  DrawThings ip%, pf!
+END SUB
+
+' Pass 1, far->near: one ground BOX per slice, and the road width/centre of
+' every screen row it covers (rW!, rX!) plus its texture row (aV%). Then the
+' AFFINE steps for all rows at once:
+'   du = tk / w            (0 on rows with no road: w < 0.5 or not covered)
+'   u0 = HW*65536 - x * du (-262144 on rows with no road: off the texture)
+SUB RoadRows
+  LOCAL i%, s%, f%, alt%, c%, n0%, ya%, yb%, y0%, y1%, r%, v%, n%
+  LOCAL xc!, w!, dX!, dW!, h!
+  MATH SET 0, rW!()
   FOR i% = dd% - 1 TO 0 STEP -1
     IF qRun%(i%) > 0 THEN
       n0% = i% - qRun%(i%) + 1
@@ -330,30 +343,53 @@ SUB RenderFast
           v% = (TEX_Y% + 1 - alt%) * 65536
         END IF
         h! = ya% - yb%
-        xb! = qX%(i% + 1)
-        wb! = qW%(i% + 1)
-        dX! = (qX%(n0%) - xb!) / h!
-        dW! = (qW%(n0%) - wb!) / h!
-        xc! = xb! + dX! * (y0% - yb%)
-        w! = wb! + dW! * (y0% - yb%)
-        FOR r% = y0% TO y1% - 1
-          IF w! >= 0.5 THEN
-            du% = tk! / w!
-            aDU%(r%) = du%
-            aU%(r%) = HW% * 65536 - xc! * du%
-          ELSE
-            aU%(r%) = -262144
-            aDU%(r%) = 0
-          END IF
-          aV%(r%) = v%
-          INC xc!, dX!
-          INC w!, dW!
-        NEXT r%
+        dX! = (qX%(n0%) - qX%(i% + 1)) / h!
+        dW! = (qW%(n0%) - qW%(i% + 1)) / h!
+        xc! = qX%(i% + 1) + dX! * (y0% - yb%)
+        w! = qW%(i% + 1) + dW! * (y0% - yb%)
+        n% = y1% - y0%
+        IF n% < ROW_VEC% THEN
+          FOR r% = y0% TO y1% - 1
+            rW!(r%) = w!
+            rX!(r%) = xc!
+            aV%(r%) = v%
+            INC xc!, dX!
+            INC w!, dW!
+          NEXT r%
+        ELSE
+          ' tall slice: both ramps in C, copied into rows y0..y1-1
+          MATH SCALE rRamp!(), dW!, rTmp!()
+          MATH ADD rTmp!(), w!, rTmp!()
+          MEMORY COPY FLOAT PEEK(VARADDR rTmp!()), PEEK(VARADDR rW!()) + y0% * 8, n%
+          MATH SCALE rRamp!(), dX!, rTmp!()
+          MATH ADD rTmp!(), xc!, rTmp!()
+          MEMORY COPY FLOAT PEEK(VARADDR rTmp!()), PEEK(VARADDR rX!()) + y0% * 8, n%
+          MEMORY SET INTEGER PEEK(VARADDR aV%()) + y0% * 8, v%, n%
+        END IF
       END IF
     END IF
   NEXT i%
-  FRAMEBUFFER AFFINE 2, F, aU%(), aV%(), aDU%(), aDV%(), 1, 0, 0, SW%, -1
-  ' ---- pass 2, far->near: tunnels, objects, ships, portals ----
+  ' rMask! = 1 where there is road (w >= 0.5), else 0
+  MATH ADD rW!(), -0.5, rMask!()
+  MATH SCALE rMask!(), 1E9, rMask!()
+  MATH CLAMP rMask!(), 0, 1, rMask!()
+  ' du = tk / w, zeroed where there is no road
+  MATH CLAMP rW!(), 0.5, 1E9, rTmp!()
+  MATH C_DIV rTk!(), rTmp!(), rTmp!()
+  MATH C_MUL rTmp!(), rMask!(), rTmp!()
+  MATH SCALE rTmp!(), 1, aDU%()
+  ' u0 = HW*65536 - x * du on road rows, -262144 elsewhere
+  MATH C_MUL rX!(), rTmp!(), rTmp2!()
+  MATH SCALE rMask!(), HW% * 65536 + 262144, rTmp!()
+  MATH ADD rTmp!(), -262144, rTmp!()
+  MATH C_SUB rTmp!(), rTmp2!(), rTmp!()
+  MATH SCALE rTmp!(), 1, aU%()
+END SUB
+
+' Pass 2, far->near: tunnels, objects, ships, portals (drawn at once).
+SUB DrawThings(ip%, pf!)
+  LOCAL i%, s%, f%, alt%, k%, c%, o%, o1%, n0%
+  LOCAL ya%, yb%, xa!, xb!, wa!, wb!, u!, fr!, yca!, ycb!, ex!, la!, lb!, ra!, rb!
   immMode% = 1
   FOR i% = dd% - 1 TO 0 STEP -1
     IF qS!(i%) > 0 THEN

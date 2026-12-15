@@ -26,7 +26,7 @@ OPTION DEFAULT NONE
 #INCLUDE "audio.inc"
 #INCLUDE "core.inc"
 
-DIM dLog$(40) LENGTH 80, nLog%
+DIM dLog$(40) LENGTH 80, nNote%
 
 Main
 END
@@ -58,11 +58,12 @@ SUB Main
     pZ! = z!
     UpdateCamera 0
   END IF
+  IF fastMode% THEN Profile 30
   FRAMEBUFFER WRITE N
   FRAMEBUFFER CLOSE
   MODE 1
   CLS
-  FOR i% = 0 TO nLog% - 1
+  FOR i% = 0 TO nNote% - 1
     PRINT dLog$(i%)
   NEXT i%
   ' stop here: nothing after the diagnostics may run
@@ -112,11 +113,124 @@ SUB ShowBoth(where$)
   fastMode% = f%
 END SUB
 
+' Time each phase of a fast frame, averaged over n% views spread along the
+' track, plus the old per-row road loop (RoadRowsLoop) for comparison and
+' the per-frame game logic. Results go to the log.
+SUB Profile(n%)
+  LOCAL k%, base%, camOff!, pf!, ip%, t!, z!, st%
+  LOCAL tProj!, tBg!, tRows!, tLoop!, tAff!, tDraw!, tCopy!, tLogic!
+  z! = pZ!
+  FOR k% = 1 TO n%
+    pZ! = (k% * nSeg% \ (n% + 1)) * SEG_LEN!
+    UpdateCamera 0
+    t! = TIMER
+    base% = INT(camZ! / SEG_LEN!)
+    camOff! = camZ! - base% * SEG_LEN!
+    ProjectTrack base%, camOff!
+    PlaceCars camOff!
+    INC tProj!, TIMER - t!
+    pf! = (playerZ! + camOff!) / SEG_LEN!
+    ip% = INT(pf!)
+    INC pf!, -ip%
+    FRAMEBUFFER WRITE F
+    t! = TIMER
+    DrawBackground
+    INC tBg!, TIMER - t!
+    t! = TIMER
+    RoadRowsLoop
+    INC tLoop!, TIMER - t!
+    t! = TIMER
+    RoadRows
+    INC tRows!, TIMER - t!
+    t! = TIMER
+    FRAMEBUFFER AFFINE 2, F, aU%(), aV%(), aDU%(), aDV%(), 1, 0, 0, SW%, -1
+    INC tAff!, TIMER - t!
+    t! = TIMER
+    DrawThings ip%, pf!
+    INC tDraw!, TIMER - t!
+    t! = TIMER
+    FRAMEBUFFER COPY F, N, B
+    INC tCopy!, TIMER - t!
+  NEXT k%
+  ' game logic: a racing frame of physics, AI and camera
+  st% = raceState%
+  raceState% = RS_RACE%
+  inAcc% = 1
+  t! = TIMER
+  FOR k% = 1 TO n%
+    RaceUpdate 1 / 60
+    UpdateCamera 1 / 60
+  NEXT k%
+  tLogic! = TIMER - t!
+  raceState% = st%
+  inAcc% = 0
+  pZ! = z!
+  UpdateCamera 0
+  Note "PROFILE ms/frame over " + STR$(n%) + " views (dd=" + STR$(dd%) + "):"
+  Note "  project " + STR$(tProj! / n%, 0, 2) + "  background " + STR$(tBg! / n%, 0, 2)
+  Note "  road rows " + STR$(tRows! / n%, 0, 2) + " (old loop " + STR$(tLoop! / n%, 0, 2) + ")  affine " + STR$(tAff! / n%, 0, 2)
+  Note "  things " + STR$(tDraw! / n%, 0, 2) + "  present " + STR$(tCopy! / n%, 0, 2) + "  logic " + STR$(tLogic! / n%, 0, 2)
+  Note "  total " + STR$((tProj! + tBg! + tRows! + tAff! + tDraw! + tCopy! + tLogic!) / n%, 0, 2) + " (without the old loop)"
+END SUB
+
+' The road rows as they were before RoadRows: one BASIC statement group per
+' screen row. Kept only to time against RoadRows.
+SUB RoadRowsLoop
+  LOCAL i%, s%, f%, alt%, c%, n0%, ya%, yb%, y0%, y1%, r%, v%, du%
+  LOCAL xc!, w!, dX!, dW!, h!, tk!
+  tk! = 65536 * HW% / (1 + RUMBLE_W!)
+  ARRAY SET -262144, aU%()
+  ARRAY SET 0, aDU%()
+  FOR i% = dd% - 1 TO 0 STEP -1
+    IF qRun%(i%) > 0 THEN
+      n0% = i% - qRun%(i%) + 1
+      s% = qSeg%(i%)
+      f% = sFlag%(s%)
+      ya% = qY%(n0%)
+      yb% = qY%(i% + 1)
+      y0% = MAX(0, yb%)
+      y1% = MIN(SH%, ya%)
+      IF y1% > y0% THEN
+        alt% = (s% \ RUMBLE_LEN%) AND 1
+        IF f% AND F_TUNNEL% THEN
+          IF alt% THEN c% = kFloor1% ELSE c% = kFloor2%
+        ELSE
+          IF alt% THEN c% = kGrass1% ELSE c% = kGrass2%
+        END IF
+        BOX 0, y0%, SW%, y1% - y0%, 0, c%, c%
+        IF f% AND F_START% THEN
+          v% = (TEX_Y% + 2 + (s% AND 1)) * 65536
+        ELSE
+          v% = (TEX_Y% + 1 - alt%) * 65536
+        END IF
+        h! = ya% - yb%
+        dX! = (qX%(n0%) - qX%(i% + 1)) / h!
+        dW! = (qW%(n0%) - qW%(i% + 1)) / h!
+        xc! = qX%(i% + 1) + dX! * (y0% - yb%)
+        w! = qW%(i% + 1) + dW! * (y0% - yb%)
+        FOR r% = y0% TO y1% - 1
+          IF w! >= 0.5 THEN
+            du% = tk! / w!
+            aDU%(r%) = du%
+            aU%(r%) = HW% * 65536 - xc! * du%
+          ELSE
+            aU%(r%) = -262144
+            aDU%(r%) = 0
+          END IF
+          aV%(r%) = v%
+          INC xc!, dX!
+          INC w!, dW!
+        NEXT r%
+      END IF
+    END IF
+  NEXT i%
+END SUB
+
 SUB Note(s$)
   PRINT s$
-  IF nLog% <= 40 THEN
-    dLog$(nLog%) = LEFT$(s$, 80)
-    INC nLog%
+  IF nNote% <= 40 THEN
+    dLog$(nNote%) = LEFT$(s$, 80)
+    INC nNote%
   END IF
 END SUB
 

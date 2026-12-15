@@ -116,6 +116,13 @@ DIM nBlit%, nClipped%           ' per-frame statistics: sprites drawn, sprites h
 DIM immMode%                    ' 1: Quad/EmitShape draw at once instead of batching
 DIM clipY%                      ' immediate shapes are cut off below this row
 DIM aU%(SH% - 1), aV%(SH% - 1), aDU%(SH% - 1), aDV%(SH% - 1)
+' RoadRows: road width and centre of every screen row, turned into the
+' AFFINE arrays with whole-array MATH. rRamp! = 0,1,2..; rTk! = the texture
+' scale (constant). Slices at least ROW_VEC% rows tall are filled with MATH +
+' MEMORY instead of a BASIC loop.
+CONST ROW_VEC% = 4
+DIM rW!(SH% - 1), rX!(SH% - 1), rMask!(SH% - 1), rTmp!(SH% - 1), rTmp2!(SH% - 1)
+DIM rRamp!(SH% - 1), rTk!(SH% - 1)
 DIM sprX%(MAX_SPR%), sprY%(MAX_SPR%), sprW%(MAX_SPR%), sprH%(MAX_SPR%)
 DIM sprUp!(MAX_SPR%)             ' largest magnification before polygons are used
 DIM sprOx%(MAX_SPR%), sprOy%(MAX_SPR%), sprS!(MAX_SPR%), sprShp%(MAX_SPR%), sprBody%(MAX_SPR%), nSpr%
