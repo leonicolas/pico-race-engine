@@ -48,7 +48,7 @@ SUB RaceUpdate(dt!)
   LOCAL k%
   SELECT CASE raceState%
     CASE RS_COUNT%
-      countT! = countT! - dt!
+      INC countT!, -dt!
       k% = INT(countT!)
       IF k% < lastBeep% THEN
         lastBeep% = k%
@@ -63,8 +63,8 @@ SUB RaceUpdate(dt!)
       END IF
       UpdateCars 0
     CASE RS_RACE%
-      raceT! = raceT! + dt!
-      lapT! = lapT! + dt!
+      INC raceT!, dt!
+      INC lapT!, dt!
       UpdatePlayer dt!
       UpdateCars dt!
       IF pCrossed% THEN
@@ -74,8 +74,8 @@ SUB RaceUpdate(dt!)
     CASE RS_DONE%
       ' the ship cruises on under autopilot; the clock keeps running so
       ' opponents finishing now get later times than the player
-      raceT! = raceT! + dt!
-      doneT! = doneT! + dt!
+      INC raceT!, dt!
+      INC doneT!, dt!
       inSteer! = -pX! * 2
       inAcc% = pSpd! < maxSpd! * 0.5
       inBrk% = 0
@@ -84,7 +84,7 @@ SUB RaceUpdate(dt!)
       pCrossed% = 0
   END SELECT
   pPlace% = PlayerPlace%()
-  IF msgT! > 0 THEN msgT! = msgT! - dt!
+  IF msgT! > 0 THEN INC msgT!, -dt!
 END SUB
 
 SUB LapCrossed

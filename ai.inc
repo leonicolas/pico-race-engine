@@ -26,22 +26,22 @@ SUB UpdateCars(dt!)
     ' avoid the player and other ships a little way ahead
     lane! = cLane!(c%)
     dz! = pZ! - cZ!(c%)
-    IF dz! < 0 THEN dz! = dz! + trackLen!
+    IF dz! < 0 THEN INC dz!, trackLen!
     IF dz! < SEG_LEN! * 5 AND ABS(pX! - cX!(c%)) < 0.45 THEN lane! = AvoidLane!(c%, pX!)
     FOR d% = 0 TO nCar% - 1
       IF d% <> c% THEN
         dz! = cZ!(d%) - cZ!(c%)
-        IF dz! < 0 THEN dz! = dz! + trackLen!
+        IF dz! < 0 THEN INC dz!, trackLen!
         IF dz! < SEG_LEN! * 4 AND cSpd!(d%) < cSpd!(c%) AND ABS(cX!(d%) - cX!(c%)) < 0.4 THEN lane! = AvoidLane!(c%, cX!(d%))
       END IF
     NEXT d%
     IF Rnd01!() < dt! * 0.08 THEN cLane!(c%) = LanePos!(INT(Rnd01!() * trackLanes%))
     dx! = lane! - cX!(c%)
-    cX!(c%) = cX!(c%) + SGN(dx!) * MIN(ABS(dx!), dt! * 0.9)
+    INC cX!(c%), SGN(dx!) * MIN(ABS(dx!), dt! * 0.9)
     ' advance
-    cZ!(c%) = cZ!(c%) + cSpd!(c%) * dt!
+    INC cZ!(c%), cSpd!(c%) * dt!
     IF cZ!(c%) >= trackLen! THEN
-      cZ!(c%) = cZ!(c%) - trackLen!
+      INC cZ!(c%), -trackLen!
       INC cLap%(c%)
       IF cLap%(c%) > trackLaps% AND cFin!(c%) = 0 THEN cFin!(c%) = raceT!
     END IF

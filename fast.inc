@@ -156,14 +156,14 @@ FUNCTION PackSprites%(top%)
     n% = ord%(i%)
     IF sprW%(n%) > SW% THEN EXIT FUNCTION
     IF x% + sprW%(n%) > SW% THEN
-      y% = y% + shelfH%
+      INC y%, shelfH%
       x% = 0
       shelfH% = 0
     END IF
     IF y% + sprH%(n%) > TEX_Y% THEN EXIT FUNCTION
     sprX%(n%) = x%
     sprY%(n%) = y%
-    x% = x% + sprW%(n%)
+    INC x%, sprW%(n%)
     shelfH% = MAX(shelfH%, sprH%(n%))
   NEXT i%
   PackSprites% = 1
@@ -173,15 +173,9 @@ END FUNCTION
 ' rows (shrinking the scenery sprites until it fits) and draw it.
 SUB BuildSprites
   LOCAL used%(MAX_SHAPE%), k%, s%, top%, d%, ok%, sc!
-  FOR k% = 0 TO MAX_SHAPE%
-    shSpr%(k%) = -1
-  NEXT k%
-  FOR k% = 0 TO MAX_CAR%
-    carSpr%(k%) = -1
-  NEXT k%
-  FOR k% = 0 TO 2
-    plSpr%(k%) = -1
-  NEXT k%
+  MATH SET -1, shSpr%()
+  MATH SET -1, carSpr%()
+  MATH SET -1, plSpr%()
   FOR k% = 0 TO nObj% - 1
     used%(oShape%(k%)) = 1
   NEXT k%
@@ -304,7 +298,7 @@ SUB RenderFast
   PlaceCars camOff!
   pf! = (playerZ! + camOff!) / SEG_LEN!
   ip% = INT(pf!)
-  pf! = pf! - ip%
+  INC pf!, -ip%
   tk! = 65536 * HW% / (1 + RUMBLE_W!)
   nBlit% = 0
   nClipped% = 0
@@ -352,8 +346,8 @@ SUB RenderFast
             aDU%(r%) = 0
           END IF
           aV%(r%) = v%
-          xc! = xc! + dX!
-          w! = w! + dW!
+          INC xc!, dX!
+          INC w!, dW!
         NEXT r%
       END IF
     END IF

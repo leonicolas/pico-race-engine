@@ -123,8 +123,7 @@ END SUB
 SUB AddShapeVert(s%, x!, y!)
   svX!(nSVert%) = x!
   svY!(nSVert%) = y!
-  IF ABS(x!) > shExt!(s%) THEN shExt!(s%) = ABS(x!)
-  IF ABS(y!) > shExt!(s%) THEN shExt!(s%) = ABS(y!)
+  shExt!(s%) = MAX(shExt!(s%), ABS(x!), ABS(y!))
   INC nSVert%
 END SUB
 

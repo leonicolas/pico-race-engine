@@ -108,18 +108,12 @@ END SUB
 
 ' Snapshot the colours after shapes.dat so every track starts from them.
 SUB PalSaveBase
-  LOCAL k%
-  FOR k% = 0 TO nPal% - 1
-    palBaseRGB%(k%) = palRGB%(k%)
-  NEXT k%
+  MATH ADD palRGB%(), 0, palBaseRGB%()
   nPalBase% = nPal%
 END SUB
 
 SUB PalRestoreBase
-  LOCAL k%
-  FOR k% = 0 TO nPalBase% - 1
-    palRGB%(k%) = palBaseRGB%(k%)
-  NEXT k%
+  MATH ADD palBaseRGB%(), 0, palRGB%()
   nPal% = nPalBase%
 END SUB
 
@@ -239,10 +233,10 @@ SUB PalBuild
       FOR l% = 1 TO nPal% - 1
         IF w%(l%) > 0 THEN
           k% = NearestPhys%(lcol%(l%), cen%(), -1)
-          sr!(k%) = sr!(k%) + ((lcol%(l%) >> 16) AND 255) * w%(l%)
-          sg!(k%) = sg!(k%) + ((lcol%(l%) >> 8) AND 255) * w%(l%)
-          sb!(k%) = sb!(k%) + (lcol%(l%) AND 255) * w%(l%)
-          swt!(k%) = swt!(k%) + w%(l%)
+          INC sr!(k%), ((lcol%(l%) >> 16) AND 255) * w%(l%)
+          INC sg!(k%), ((lcol%(l%) >> 8) AND 255) * w%(l%)
+          INC sb!(k%), (lcol%(l%) AND 255) * w%(l%)
+          INC swt!(k%), w%(l%)
         END IF
       NEXT l%
       FOR k% = 1 TO NPHYS% - 1
@@ -262,9 +256,7 @@ SUB PalBuild
   FOR l% = 0 TO nPal% - 1
     logDraw%(l%) = cIdx%(asg%(l%))
   NEXT l%
-  FOR k% = 0 TO NPHYS% - 1
-    physRGB%(k%) = cen%(k%)
-  NEXT k%
+  MATH ADD cen%(), 0, physRGB%()
   IF fixedPal% = 0 THEN
     MAP RESET
     FOR k% = 0 TO NPHYS% - 1

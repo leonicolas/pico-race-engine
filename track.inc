@@ -24,9 +24,7 @@ SUB LoadTrack(f$)
   curY! = 0
   ldTun% = 0
   ldPortal% = 0
-  FOR k% = 0 TO MAX_DECO%
-    dcOn%(k%) = 0
-  NEXT k%
+  MATH SET 0, dcOn%()
   FOR i% = 0 TO MAX_SEG%
     sObj%(i%) = 0
     sFlag%(i%) = 0
@@ -129,7 +127,7 @@ SUB LoadTrack(f$)
   ' close the loop: spread any height difference over the whole lap
   drift! = curY! - sY!(0)
   FOR i% = 0 TO nSeg% - 1
-    sY!(i%) = sY!(i%) - drift! * i% / nSeg%
+    INC sY!(i%), -drift! * i% / nSeg%
   NEXT i%
   sY!(nSeg%) = sY!(0)
   sFlag%(0) = sFlag%(0) OR F_START%
@@ -167,7 +165,7 @@ SUB AddObj(s%, x!)
   IF (sObj%(nSeg%) >> 16) = 0 THEN sObj%(nSeg%) = nObj%
   oShape%(nObj%) = s%
   oX!(nObj%) = x!
-  sObj%(nSeg%) = sObj%(nSeg%) + 65536
+  INC sObj%(nSeg%), 65536
   INC nObj%
 END SUB
 
@@ -185,7 +183,7 @@ SUB ParseBg
   IF bgH%(b%) < 1 OR bgDst%(b%) < 0 OR bgDst%(b%) + bgH%(b%) > SH% THEN DataError "BG layer must fit on the screen"
   used% = bgH%(b%)
   FOR i% = 0 TO nBg% - 1
-    used% = used% + bgH%(i%)
+    INC used%, bgH%(i%)
   NEXT i%
   IF used% > SH% THEN DataError "BG layers are taller than " + STR$(SH%) + " rows in total"
   SELECT CASE k$

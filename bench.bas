@@ -181,7 +181,7 @@ SUB TimePolygons
   t! = TIMER
   FOR n% = 1 TO 20
     FOR i% = 0 TO 399
-      vx%(i% * 4) = vx%(i% * 4) + 1
+      INC vx%(i% * 4)
       vy%(i% * 4) = vy%(i% * 4)
       vx%(i% * 4 + 1) = vx%(i% * 4 + 1)
       vy%(i% * 4 + 1) = vy%(i% * 4 + 1)
@@ -245,7 +245,7 @@ SUB ProjectLoop
       qY%(i%) = MAX(-4000, MIN(4000, 120 - sc! * (sY!(s%) - 1000)))
       qW%(i%) = MIN(4000, sc! * 2000)
     END IF
-    x! = x! + dx!
-    dx! = dx! + sCurve!(s%)
+    INC x!, dx!
+    INC dx!, sCurve!(s%)
   NEXT i%
 END SUB

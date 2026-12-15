@@ -10,8 +10,8 @@ SUB UpdatePlayer(dt!)
   pSeg% = s%
   sp! = pSpd! / maxSpd!
   ' steering, and the drift towards the outside of a curve
-  pX! = pX! + inSteer! * dt! * steerRate! * MIN(1, sp! * 1.5)
-  pX! = pX! - dt! * steerRate! * sp! * sp! * sCurve!(s%) * driftRate!
+  INC pX!, inSteer! * dt! * steerRate! * MIN(1, sp! * 1.5)
+  INC pX!, -dt! * steerRate! * sp! * sp! * sCurve!(s%) * driftRate!
   IF inSteer! < -0.2 THEN
     pBank% = -1
   ELSEIF inSteer! > 0.2 THEN
@@ -22,22 +22,22 @@ SUB UpdatePlayer(dt!)
   ' throttle
   maxS! = maxSpd!
   IF pBoost! > 0 THEN
-    pBoost! = pBoost! - dt!
+    INC pBoost!, -dt!
     maxS! = maxSpd! * boostMul!
-    pSpd! = pSpd! + accelRate! * 2 * dt!
+    INC pSpd!, accelRate! * 2 * dt!
   END IF
   IF inAcc% THEN
-    pSpd! = pSpd! + accelRate! * dt! * (1.2 - sp! * 0.5)
+    INC pSpd!, accelRate! * dt! * (1.2 - sp! * 0.5)
   ELSEIF inBrk% THEN
-    pSpd! = pSpd! - brakeRate! * dt!
+    INC pSpd!, -brakeRate! * dt!
   ELSE
-    pSpd! = pSpd! - dragRate! * dt!
+    INC pSpd!, -dragRate! * dt!
   END IF
   ' slopes: uphill slows, downhill speeds up
   slope! = (sY!(s% + 1) - sY!(s%)) / SEG_LEN!
-  pSpd! = pSpd! - slopeGrav! * slope! * dt!
+  INC pSpd!, -slopeGrav! * slope! * dt!
   ' off the road
-  IF ABS(pX!) > 1 AND pSpd! > offMaxSpd! THEN pSpd! = pSpd! - offDrag! * dt!
+  IF ABS(pX!) > 1 AND pSpd! > offMaxSpd! THEN INC pSpd!, -offDrag! * dt!
   ' tunnel walls
   pWall! = 0
   IF sFlag%(s%) AND F_TUNNEL% THEN
@@ -52,13 +52,13 @@ SUB UpdatePlayer(dt!)
   HitCars
   pSpd! = MAX(0, MIN(maxS!, pSpd!))
   ' advance; crossing the end of the track is a lap
-  pZ! = pZ! + pSpd! * dt!
+  INC pZ!, pSpd! * dt!
   IF pZ! >= trackLen! THEN
-    pZ! = pZ! - trackLen!
+    INC pZ!, -trackLen!
     pCrossed% = 1
   END IF
-  skyOff! = skyOff! + sCurve!(s%) * pSpd! * dt! / SEG_LEN! * BG_SCROLL!
-  IF ABS(skyOff!) > 32000 THEN skyOff! = skyOff! - SGN(skyOff!) * 32000
+  INC skyOff!, sCurve!(s%) * pSpd! * dt! / SEG_LEN! * BG_SCROLL!
+  IF ABS(skyOff!) > 32000 THEN INC skyOff!, -SGN(skyOff!) * 32000
 END SUB
 
 ' Solid objects and boost pads on the player's segment.
@@ -75,7 +75,7 @@ SUB HitObjects(s%)
           pBoost! = boostTime!
         ELSEIF pHit! <= 0 THEN
           pSpd! = MIN(pSpd!, maxSpd! * 0.2)
-          pX! = pX! - SGN(oX!(k%)) * 0.25
+          INC pX!, -SGN(oX!(k%)) * 0.25
           pHit! = 0.6
           Sfx 2
         END IF
@@ -89,12 +89,12 @@ SUB HitCars
   LOCAL c%, dz!
   FOR c% = 0 TO nCar% - 1
     dz! = cZ!(c%) - pZ!
-    IF dz! < -trackLen! / 2 THEN dz! = dz! + trackLen!
-    IF dz! > trackLen! / 2 THEN dz! = dz! - trackLen!
+    IF dz! < -trackLen! / 2 THEN INC dz!, trackLen!
+    IF dz! > trackLen! / 2 THEN INC dz!, -trackLen!
     IF dz! > 0 AND dz! < SEG_LEN! * 0.8 AND pSpd! > cSpd!(c%) THEN
       IF ABS(pX! - cX!(c%)) < shipHW! * 2 THEN
         pSpd! = cSpd!(c%) * 0.85
-        IF pX! < cX!(c%) THEN pX! = pX! - 0.08 ELSE pX! = pX! + 0.08
+        IF pX! < cX!(c%) THEN INC pX!, -0.08 ELSE INC pX!, 0.08
         cSpd!(c%) = cSpd!(c%) * 1.05
         IF pHit! <= 0 THEN
           Sfx 2
@@ -108,11 +108,11 @@ END SUB
 ' Camera: behind the ship, lagging sideways so the ship moves on screen.
 SUB UpdateCamera(dt!)
   LOCAL s%, f!, z!
-  camX! = camX! + (pX! * 0.75 - camX!) * MIN(1, camFollow! * dt!)
+  INC camX!, (pX! * 0.75 - camX!) * MIN(1, camFollow! * dt!)
   camZ! = pZ! - playerZ!
-  IF camZ! < 0 THEN camZ! = camZ! + trackLen!
+  IF camZ! < 0 THEN INC camZ!, trackLen!
   s% = INT(pZ! / SEG_LEN!) MOD nSeg%
   f! = (pZ! - INT(pZ! / SEG_LEN!) * SEG_LEN!) / SEG_LEN!
   camY! = sY!(s%) + (sY!(s% + 1) - sY!(s%)) * f! + camHt!
-  IF pHit! > 0 THEN pHit! = pHit! - dt!
+  IF pHit! > 0 THEN INC pHit!, -dt!
 END SUB

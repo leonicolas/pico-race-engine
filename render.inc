@@ -58,7 +58,7 @@ SUB FlushBatch
           tc%(t%) = pc%(i%)
           INC t%
         NEXT k%
-        v% = v% + n%
+        INC v%, n%
       NEXT i%
       ' all six -1 ends the batch
       tx1%(t%) = -1
@@ -77,7 +77,7 @@ SUB FlushBatch
           p1y%(k%) = vy%(v% + k%)
         NEXT k%
         POLYGON n%, p1x%(), p1y%(), pc%(i%), pc%(i%)
-        v% = v% + n%
+        INC v%, n%
       NEXT i%
   END SELECT
 END SUB
@@ -137,7 +137,7 @@ SUB Quad(c%, x1!, y1!, x2!, y2!, x3!, y3!, x4!, y4!)
   vy%(nv% + 2) = MAX(-PIX_CLAMP%, MIN(PIX_CLAMP%, y3!))
   vx%(nv% + 3) = MAX(-PIX_CLAMP%, MIN(PIX_CLAMP%, x4!))
   vy%(nv% + 3) = MAX(-PIX_CLAMP%, MIN(PIX_CLAMP%, y4!))
-  nv% = nv% + 4
+  INC nv%, 4
 END SUB
 
 ' Project the boundaries ahead of the camera and decide segment visibility.
@@ -175,8 +175,8 @@ SUB ProjectTrack(base%, camOff!)
         IF qVis%(i% - 1) AND qY%(i%) < maxy% THEN maxy% = qY%(i%)
       END IF
     END IF
-    x! = x! + dx!
-    dx! = dx! + sCurve!(s%)
+    INC x!, dx!
+    INC dx!, sCurve!(s%)
   NEXT i%
   MergeRuns
 END SUB
@@ -225,7 +225,7 @@ SUB PlaceCars(camOff!)
   LOCAL c%, dz!, i%
   FOR c% = 0 TO nCar% - 1
     dz! = cZ!(c%) - camZ!
-    IF dz! < 0 THEN dz! = dz! + trackLen!
+    IF dz! < 0 THEN INC dz!, trackLen!
     i% = INT((dz! + camOff!) / SEG_LEN!)
     IF dz! > NEAR_Z! AND i% < dd% THEN
       carF!(c%) = (dz! + camOff!) / SEG_LEN! - i%
@@ -246,7 +246,7 @@ SUB RenderTrack
   ' segment holding the player ship, and how far into it
   pf! = (playerZ! + camOff!) / SEG_LEN!
   ip% = INT(pf!)
-  pf! = pf! - ip%
+  INC pf!, -ip%
   lanes% = trackLanes%
   np% = 0
   nv% = 0
@@ -300,7 +300,7 @@ SUB RenderTrack
           vy%(nv% + 2) = ya%
           vx%(nv% + 3) = 0
           vy%(nv% + 3) = ya%
-          nv% = nv% + 4
+          INC nv%, 4
         END IF
         ' rumble strips and road (inlined): three trapezoids between ya and yb
         ra! = wa! * (1 + RUMBLE_W!)
@@ -311,7 +311,7 @@ SUB RenderTrack
         pc%(np% + 1) = cRum%
         pn%(np% + 2) = 4
         pc%(np% + 2) = cRoad%
-        np% = np% + 3
+        INC np%, 3
         vx%(nv%) = xa! - ra!
         vy%(nv%) = ya%
         vx%(nv% + 1) = xa! - wa!
@@ -336,7 +336,7 @@ SUB RenderTrack
         vy%(nv% + 10) = yb%
         vx%(nv% + 11) = xb! - wb!
         vy%(nv% + 11) = yb%
-        nv% = nv% + 12
+        INC nv%, 12
         IF f% AND F_START% THEN
           ' chequered start line: 8 squares across, alternating per segment
           FOR k% = 0 TO 7

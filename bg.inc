@@ -29,7 +29,7 @@ SUB BuildAtlas
         ' look right on VGA or with matching colours.
         LOAD PNG bgFile$(i%), 0, src%, -1
     END SELECT
-    src% = src% + bgH%(i%)
+    INC src%, bgH%(i%)
   NEXT i%
   FRAMEBUFFER WRITE F
   ' the fast renderer's road texture and sprites share the atlas
@@ -53,7 +53,7 @@ SUB BgRidge(b%, jag%)
       k% = MIN(7, i% \ 5)
       t! = (i% - k% * 5) / 5
       h! = ctl!(k%) + (ctl!(k% + 1) - ctl!(k%)) * t!
-      IF i% < 40 THEN h! = h! + (Rnd01!() - 0.5) * 0.18
+      IF i% < 40 THEN INC h!, (Rnd01!() - 0.5) * 0.18
     ELSE
       h! = 0.6 + 0.22 * SIN(i% * 2 * PI / 20 + ph1!) + 0.14 * SIN(i% * 5 * PI / 20 + ph2!)
     END IF
@@ -85,14 +85,14 @@ SUB BgCity(b%)
   DO WHILE x% < 320
     w% = 8 + INT(Rnd01!() * 22)
     h% = (0.25 + 0.75 * Rnd01!()) * bgH%(b%)
-    IF x% + w% > 320 THEN w% = 320 - x%
+    w% = MIN(w%, 320 - x%)
     BOX x%, bot% - h%, w%, h%, 0, cA%, cA%
     FOR wy% = bot% - h% + 3 TO bot% - 4 STEP 4
       FOR wx% = x% + 2 TO x% + w% - 3 STEP 3
         IF Rnd01!() < 0.3 THEN PIXEL wx%, wy%, cB%
       NEXT wx%
     NEXT wy%
-    x% = x% + w% + INT(Rnd01!() * 3)
+    INC x%, w% + INT(Rnd01!() * 3)
   LOOP
 END SUB
 
@@ -107,7 +107,7 @@ SUB DrawBackground
   BOX 0, HH%, SW%, SH% - HH%, 0, kFar%, kFar%
   FOR i% = 0 TO nBg% - 1
     x% = INT(-skyOff! * bgPar!(i%)) MOD SW%
-    IF x% < 0 THEN x% = x% + SW%
+    IF x% < 0 THEN INC x%, SW%
     bgX%(0) = x%
     bgR%(0) = bgSrc%(i%)
     ' VERIFY: an empty 'edge' argument means "wrap", as when it is omitted.
