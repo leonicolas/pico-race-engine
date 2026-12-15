@@ -141,21 +141,13 @@ END SUB
 ' Fill carOrd%() with the finishing order of the opponents (by finish time,
 ' then by progress for those still racing).
 SUB SortResults
-  LOCAL i%, j%, t%, a!, b!
+  LOCAL i%, rk!(MAX_CAR%)
+  IF nCar% = 0 THEN EXIT SUB
   FOR i% = 0 TO nCar% - 1
-    carOrd%(i%) = i%
+    rk!(i%) = CarRank!(i%)
   NEXT i%
-  FOR i% = 0 TO nCar% - 2
-    FOR j% = 0 TO nCar% - 2 - i%
-      a! = CarRank!(carOrd%(j%))
-      b! = CarRank!(carOrd%(j% + 1))
-      IF b! < a! THEN
-        t% = carOrd%(j%)
-        carOrd%(j%) = carOrd%(j% + 1)
-        carOrd%(j% + 1) = t%
-      END IF
-    NEXT j%
-  NEXT i%
+  ' sort the first nCar% keys; carOrd%() gets the car number of each place
+  SORT rk!(), carOrd%(), 0, 0, nCar%
 END SUB
 
 ' Sort key: finish time, or a large number minus progress if not finished.

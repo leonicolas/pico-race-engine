@@ -99,8 +99,32 @@ Data files name colours freely with full RGB — **logical colours** (`palName$/
 - **No name reuse.** MMBasic names are case-insensitive and ignore the type suffix, so a LOCAL or parameter named like a global or CONST silently hides it (`LOCAL sh%` hid the screen-height `SH%` and every sprite with it; `cz!` hid `cZ!()`). Game globals must not reuse engine names either. `check.py` rejects these, same-name/different-type clashes, and names that are built-ins (`DIR$`, `LOG`, …).
 - **Performance vs. structure:** keep subs small *except* in the per-segment/per-vertex loops in `render.inc`, `fast.inc`, `EmitShape` and the crest loop, where work is deliberately inlined — a SUB call per polygon costs more than the polygon. Use integer arithmetic for screen coordinates.
 - Arrays are 0-based; `DIM a%(n)` has n+1 elements.
+
+### Prefer firmware built-ins to BASIC loops
+
+Every interpreted statement costs time; the built-ins below do the work in C. Check the manual for one before writing a loop, and measure hot-path changes with `diag.bas` (`Profile` prints ms/frame per phase).
+
+- `INC v[, step]` instead of `v = v + step` (the manual: "much faster"). On an integer variable the step is rounded to an integer first.
+- Whole arrays: `MATH SET n, a()` fills, `MATH ADD a(), 0, b()` copies (same element count). Element-wise maths: `MATH SCALE`, `MATH ADD`, `MATH C_ADD/C_SUB/C_MUL/C_DIV` (all arrays the same size and type), `MATH CLAMP a(), lo, hi, b()`. Replace a per-element `IF` with a 0/1 mask built with `MATH CLAMP` and applied with `MATH C_MUL` (see `RoadRows`).
+- Part of an array: `MEMORY COPY INTEGER|FLOAT PEEK(VARADDR a()) + i * 8, PEEK(VARADDR b()) + j * 8, n` and `MEMORY SET INTEGER|FLOAT addr, value, n` (8 bytes per element). `ProjectTrack` uses wrapped per-track tables so the run it needs is one contiguous copy.
+- `MIN()`/`MAX()` take any number of arguments: use them instead of `IF x > a THEN x = a`.
+- `SORT key(), idx%(), flags, start, count` instead of a hand-written sort (stable; `idx%()` gets the original positions; `count` must be at least 1).
+- `TRIM$(s$, chars$, "B")`, `FIELD$`, `INSTR` for strings. `TRIM$` trims only the left by default.
+- `ProjectTrack` and `RoadRows` are vectorised this way; keep new per-frame code free of per-row and per-segment BASIC loops where a `MATH`/`MEMORY` form exists. Only genuinely sequential logic (the crest test, a running minimum) stays a loop.
+
+### Firmware strictness (errors only the device shows)
+
+These run fine on the PC tools and then stop the program on the device. `check.py` catches the first four.
+
+- **CONST takes its type from its value**, not its suffix: `CONST A! = 200` is an integer constant and stops with "Conflicting variable type". Give float constants a float value (`200.0`); an integer constant must not contain a decimal point or `/`.
+- **No name of a built-in**, for SUBs, FUNCTIONs or variables, including built-ins added by firmware updates (`Trim$` broke with "Invalid identifier" when `TRIM$` arrived). Grep the manual for a new name first.
+- **No name declared twice**, ignoring case and suffix: `DIM nLog%` next to `CONST NLOG%` is the same name.
+- Commands and functions must exist in `check.py`'s lists; add new ones there (`MATH`, `SORT`, `MEMORY` ...) after checking the manual.
+- **Fixed-length strings** (`DIM s$ LENGTH n`): anything from data, file names or the game is cut with `LEFT$(x$, n)` or rejected with `DataError` before it is assigned, else "String too long".
+- An array passed to an array parameter must have the same type (`cen%()` to `cen%()`); plain variables are converted.
+- To confirm interpreter behaviour without the device, read the MMB4L source (`~/Tools/mmb4l/src`, the same interpreter core): e.g. `commands/cmd_const.c`, `commands/cmd_sort.c`, `core/MMBasic.c` (`findvar`, argument passing).
 - Firmware behaviour that could not be verified on the PC is marked `' VERIFY:` — check it with `bench.bas`/`diag.bas`.
 
 ## Using the manual
 
-The PicoMite manual as plain text is `manual.txt` in the Hyperlane repo (`../../manual.txt` from `racer/engine/`), about 17,400 lines. Grep it and read only around each match. Command reference near line 14198, functions near 16612; FRAMEBUFFER (WARPH/AFFINE/MERGE) ~8670, MODE ~10390, MAP ~9760, POLYGON ~11441, PLAY MODFILE/MODSAMPLE ~11172, DEVICE(GAMEPAD) ~13157, KEYDOWN ~13434, CMM2 RUN ~8024.
+The PicoMite manual as plain text is `manual.txt` in the Hyperlane repo (`../manual.txt` from the game's `engine/` folder), about 17,400 lines. Grep it and read only around each match. Command reference near line 14198, functions near 16612; FRAMEBUFFER (WARPH/AFFINE/MERGE) ~8670, MODE ~10390, MAP ~9760, POLYGON ~11441, PLAY MODFILE/MODSAMPLE ~11172, DEVICE(GAMEPAD) ~13157, KEYDOWN ~13434, CMM2 RUN ~8024.
