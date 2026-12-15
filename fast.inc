@@ -324,7 +324,7 @@ SUB RoadRows
     IF qRun%(i%) > 0 THEN
       n0% = i% - qRun%(i%) + 1
       s% = qSeg%(i%)
-      f% = sFlag%(s%)
+      f% = qFlag%(i%)
       ya% = qY%(n0%)
       yb% = qY%(i% + 1)
       y0% = MAX(0, yb%)
@@ -394,7 +394,7 @@ SUB DrawThings(ip%, pf!)
   FOR i% = dd% - 1 TO 0 STEP -1
     IF qS!(i%) > 0 THEN
       s% = qSeg%(i%)
-      f% = sFlag%(s%)
+      f% = qFlag%(i%)
       clipY% = qClip%(i%)
       yb% = qY%(i% + 1)
       xb! = qX%(i% + 1)

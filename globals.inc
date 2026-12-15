@@ -10,20 +10,20 @@ CONST SW% = 320, SH% = 240
 CONST HW% = 160, HH% = 120
 
 ' ---- world geometry ----
-CONST SEG_LEN! = 200            ' length of one track segment (world units)
-CONST ROAD_W! = 2000            ' road half-width (world units) = 1.0 lateral unit
-CONST NEAR_Z! = 60              ' near plane: points closer than this are culled
+CONST SEG_LEN! = 200.0            ' length of one track segment (world units)
+CONST ROAD_W! = 2000.0            ' road half-width (world units) = 1.0 lateral unit
+CONST NEAR_Z! = 60.0              ' near plane: points closer than this are culled
 CONST RUMBLE_LEN% = 3           ' segments per colour band
 CONST MERGE2% = 10              ' from this segment on, road slices span up to 2 segments
 CONST MERGE3% = 20              ' ... and from here on up to RUMBLE_LEN% segments
 CONST RUMBLE_W! = 0.12          ' rumble strip width (fraction of half-width)
 CONST LANE_W! = 0.02            ' lane mark half-width (fraction of half-width)
-CONST TUN_H! = 2600             ' tunnel ceiling height (world units)
+CONST TUN_H! = 2600.0             ' tunnel ceiling height (world units)
 CONST TUN_W! = 1.3              ' tunnel wall position (lateral units)
-CONST PORTAL_H! = 4600          ' height of the tunnel portal face
-CONST PORTAL_W! = 24            ' half-width of the portal cliff face (lateral units)
+CONST PORTAL_H! = 4600.0          ' height of the tunnel portal face
+CONST PORTAL_W! = 24.0            ' half-width of the portal cliff face (lateral units)
 CONST PIX_CLAMP% = 4000         ' screen coordinates are clamped to +-this
-CONST LOD_SC! = 14              ' below this many px per unit only a shape's first poly is drawn
+CONST LOD_SC! = 14.0              ' below this many px per unit only a shape's first poly is drawn
 CONST BG_SCROLL! = 0.9          ' parallax pixels per (curve * segment travelled)
 
 ' ---- tuning: variables, so a game can change them after EngineInit ----
@@ -103,14 +103,24 @@ DIM p1x%(7), p1y%(7)            ' one polygon, for drawMode% 2
 DIM qX%(MAX_DD% + 1), qY%(MAX_DD% + 1), qW%(MAX_DD% + 1)
 DIM qS!(MAX_DD% + 1), qSeg%(MAX_DD% + 1), qVis%(MAX_DD% + 1)
 DIM qRun%(MAX_DD% + 1)
+DIM qFlag%(MAX_DD% + 1)         ' sFlag% of each boundary's segment
+DIM qT1!(MAX_DD% + 1), qT2!(MAX_DD% + 1), qIota!(MAX_DD% + 1)    ' ProjectTrack scratch; qIota! = 0,1,2..
+' ProjectTrack tables (BuildProjTables, after a track loads), indexed by
+' boundary e = 0 .. nSeg + MAX_DD% + 1 wrapping past the lap line, so the
+' boundaries ahead of any segment are one contiguous run for MEMORY COPY:
+' segment number, flags, height, and the curvature sums
+' xC1!(e) = sum of sCurve over k < e,  xC2!(e) = sum of xC1! over j < e.
+CONST NQ% = MAX_DD% + 2          ' elements in each q array
+DIM xSeg%(MAX_SEG% + MAX_DD% + 1), xFlag%(MAX_SEG% + MAX_DD% + 1)
+DIM xY!(MAX_SEG% + MAX_DD% + 1), xC1!(MAX_SEG% + MAX_DD% + 1), xC2!(MAX_SEG% + MAX_DD% + 1)
 DIM qClip%(MAX_DD% + 1)         ' screen row of the nearest crest in front of each segment
 
 ' ---- fast renderer (fast.inc): road by AFFINE, objects as atlas sprites ----
 CONST TEX_ROWS% = 4             ' road texture rows at the bottom of atlas 2
 CONST TEX_Y% = SH% - TEX_ROWS%  ' first texture row
 CONST MAX_SPR% = 40
-CONST SPR_UP! = 3               ' a sprite drawn larger than this x its size uses polygons
-CONST SPR_CAR! = 80             ' opponent sprites: pixels per lateral unit
+CONST SPR_UP! = 3.0               ' a sprite drawn larger than this x its size uses polygons
+CONST SPR_CAR! = 80.0             ' opponent sprites: pixels per lateral unit
 DIM fastMode%                   ' 1 when AFFINE and BLIT RESIZE work (DetectFast)
 DIM nBlit%, nClipped%           ' per-frame statistics: sprites drawn, sprites hidden by a crest
 DIM immMode%                    ' 1: Quad/EmitShape draw at once instead of batching

@@ -423,9 +423,9 @@ Track positions (`z`) wrap at the track length. Lateral positions (`x`) are in r
 
 ### Rendering
 
-**Projection** (near to far): the boundaries of the `dd%` segments ahead are projected once each.
+**Projection**: the boundaries of the `dd%` segments ahead are projected all at once with whole-array `MATH` commands.
 
-- Curves accumulate a sideways offset (`x += dx; dx += curve`), so no 3D rotation is needed.
+- Curves accumulate a sideways offset (`x += dx; dx += curve`), so no 3D rotation is needed. That offset is read from running curvature sums built when the track loads (`BuildProjTables`), so a frame needs no per-segment loop for it.
 - A segment is visible only if it rises above everything nearer, which is how hill crests hide the road.
 - Distant segments are merged into wider slices (2, then 3 segments) to cut draw commands.
 

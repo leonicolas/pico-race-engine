@@ -140,43 +140,83 @@ SUB Quad(c%, x1!, y1!, x2!, y2!, x3!, y3!, x4!, y4!)
   INC nv%, 4
 END SUB
 
+' Per-boundary tables for ProjectTrack (see globals.inc). Run after a track
+' loads: every flag and height must be final.
+SUB BuildProjTables
+  LOCAL e%, s%, c1!, c2!
+  FOR e% = 0 TO nSeg% + MAX_DD% + 1
+    s% = e% MOD nSeg%
+    xSeg%(e%) = s%
+    xFlag%(e%) = sFlag%(s%)
+    xY!(e%) = sY!(s%)
+    xC1!(e%) = c1!
+    xC2!(e%) = c2!
+    INC c2!, c1!
+    INC c1!, sCurve!(s%)
+  NEXT e%
+  FOR e% = 0 TO MAX_DD% + 1
+    qIota!(e%) = e%
+  NEXT e%
+END SUB
+
 ' Project the boundaries ahead of the camera and decide segment visibility.
+' Boundary i is i segments ahead of the camera's segment base%; all of them
+' are projected at once with whole-array MATH:
+'   sc = camDepth * HW / dz           dz = i * SEG_LEN - camOff
+'   x  = C2(base+i) - C2(base) + i * (dx0 - C1(base))   road centre offset
+'   qX = HW + sc * (x - camX * ROAD_W)     qY = HH - sc * (y - camY)
+'   qW = sc * ROAD_W
+' Only the crest test (a running minimum) is a BASIC loop.
 SUB ProjectTrack(base%, camOff!)
-  LOCAL i%, s%, x!, dx!, dz!, sc!, camXw!, maxy%
-  camXw! = camX! * ROAD_W!
-  x! = 0
-  dx! = -sCurve!(base% MOD nSeg%) * camOff! / SEG_LEN!
+  LOCAL i%, maxy%, b%
+  b% = base% MOD nSeg%
+  MEMORY COPY INTEGER PEEK(VARADDR xSeg%()) + b% * 8, PEEK(VARADDR qSeg%()), NQ%
+  MEMORY COPY INTEGER PEEK(VARADDR xFlag%()) + b% * 8, PEEK(VARADDR qFlag%()), NQ%
+  ' scale per boundary; the ones behind the near plane get 0
+  MATH SCALE qIota!(), SEG_LEN!, qT1!()
+  MATH ADD qT1!(), -camOff!, qT1!()
+  IF qT1!(0) <= NEAR_Z! THEN qT1!(0) = 1
+  MATH SET camDepth! * HW%, qS!()
+  MATH C_DIV qS!(), qT1!(), qS!()
+  i% = 0
+  DO WHILE i% * SEG_LEN! - camOff! <= NEAR_Z!
+    qS!(i%) = 0
+    INC i%
+  LOOP
+  ' screen x of the road centre
+  MEMORY COPY FLOAT PEEK(VARADDR xC2!()) + b% * 8, PEEK(VARADDR qT1!()), NQ%
+  MATH SCALE qIota!(), -sCurve!(b%) * camOff! / SEG_LEN! - xC1!(b%), qT2!()
+  MATH C_ADD qT1!(), qT2!(), qT1!()
+  MATH ADD qT1!(), -xC2!(b%) - camX! * ROAD_W!, qT1!()
+  MATH C_MUL qT1!(), qS!(), qT1!()
+  MATH ADD qT1!(), HW%, qT1!()
+  MATH CLAMP qT1!(), -PIX_CLAMP%, PIX_CLAMP%, qX%()
+  ' screen y of the road surface
+  MEMORY COPY FLOAT PEEK(VARADDR xY!()) + b% * 8, PEEK(VARADDR qT1!()), NQ%
+  MATH ADD qT1!(), -camY!, qT1!()
+  MATH C_MUL qT1!(), qS!(), qT1!()
+  MATH SCALE qT1!(), -1, qT1!()
+  MATH ADD qT1!(), HH%, qT1!()
+  MATH CLAMP qT1!(), -PIX_CLAMP%, PIX_CLAMP%, qY%()
+  ' road half-width in pixels
+  MATH SCALE qS!(), ROAD_W!, qT1!()
+  MATH CLAMP qT1!(), 0, PIX_CLAMP%, qW%()
+  MATH SET 0, qVis%()
+  MATH SET -1, qCar%()
+  ' segment i-1 spans boundaries i-1 and i; it is visible if it is in a
+  ' tunnel or rises above every nearer segment (maxy%, the crest line)
   maxy% = SH%
-  FOR i% = 0 TO dd%
-    s% = (base% + i%) MOD nSeg%
-    qSeg%(i%) = s%
-    dz! = i% * SEG_LEN! - camOff!
-    IF dz! > NEAR_Z! THEN
-      sc! = camDepth! * HW% / dz!
-      qS!(i%) = sc!
-      qX%(i%) = MAX(-PIX_CLAMP%, MIN(PIX_CLAMP%, HW% + sc! * (x! - camXw!)))
-      qY%(i%) = MAX(-PIX_CLAMP%, MIN(PIX_CLAMP%, HH% - sc! * (sY!(s%) - camY!)))
-      qW%(i%) = MIN(PIX_CLAMP%, sc! * ROAD_W!)
-    ELSE
-      qS!(i%) = 0
-    END IF
-    qVis%(i%) = 0
-    qCar%(i%) = -1
-    ' the crest line in front of segment i-1: rows below it are nearer ground
-    IF i% > 0 THEN qClip%(i% - 1) = maxy%
-    ' segment i-1 spans boundaries i-1 and i
-    IF i% > 0 THEN
-      IF qS!(i% - 1) > 0 THEN
-        IF sFlag%(qSeg%(i% - 1)) AND F_TUNNEL% THEN
-          qVis%(i% - 1) = 1
-        ELSEIF qY%(i%) < qY%(i% - 1) AND qY%(i%) < maxy% THEN
-          qVis%(i% - 1) = 1
-        END IF
-        IF qVis%(i% - 1) AND qY%(i%) < maxy% THEN maxy% = qY%(i%)
+  FOR i% = 1 TO dd%
+    qClip%(i% - 1) = maxy%
+    IF qS!(i% - 1) > 0 THEN
+      IF qFlag%(i% - 1) AND F_TUNNEL% THEN
+        qVis%(i% - 1) = 1
+        IF qY%(i%) < maxy% THEN maxy% = qY%(i%)
+      ELSEIF qY%(i%) < qY%(i% - 1) AND qY%(i%) < maxy% THEN
+        qVis%(i% - 1) = 1
+        maxy% = qY%(i%)
       END IF
     END IF
-    INC x!, dx!
-    INC dx!, sCurve!(s%)
   NEXT i%
   MergeRuns
 END SUB
@@ -200,14 +240,14 @@ SUB MergeRuns
       ELSE
         mx% = RUMBLE_LEN%
       END IF
-      f% = sFlag%(qSeg%(i%)) AND (F_TUNNEL% OR F_START%)
+      f% = qFlag%(i%) AND (F_TUNNEL% OR F_START%)
       ' start-line segments keep their own chequer row
       IF (f% AND F_START%) <> 0 THEN mx% = 1
       a% = (qSeg%(i%) \ RUMBLE_LEN%) AND 1
       j% = i% + 1
       DO WHILE j% < dd% AND j% - i% < mx%
         IF qVis%(j%) = 0 THEN EXIT DO
-        IF (sFlag%(qSeg%(j%)) AND (F_TUNNEL% OR F_START%)) <> f% THEN EXIT DO
+        IF (qFlag%(j%) AND (F_TUNNEL% OR F_START%)) <> f% THEN EXIT DO
         IF ((qSeg%(j%) \ RUMBLE_LEN%) AND 1) <> a% THEN EXIT DO
         INC j%
       LOOP
@@ -253,7 +293,7 @@ SUB RenderTrack
   FOR i% = dd% - 1 TO 0 STEP -1
     IF qS!(i%) > 0 THEN
       s% = qSeg%(i%)
-      f% = sFlag%(s%)
+      f% = qFlag%(i%)
       ya% = qY%(i%)
       yb% = qY%(i% + 1)
       xa! = qX%(i%)

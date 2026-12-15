@@ -133,6 +133,7 @@ SUB LoadTrack(f$)
   sFlag%(0) = sFlag%(0) OR F_START%
   sFlag%(1) = sFlag%(1) OR F_START%
   trackLen! = nSeg% * SEG_LEN!
+  BuildProjTables
   MakeSky skyA$, skyB$
   PalApply
 END SUB

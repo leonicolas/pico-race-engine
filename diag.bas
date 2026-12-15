@@ -118,14 +118,17 @@ END SUB
 ' the per-frame game logic. Results go to the log.
 SUB Profile(n%)
   LOCAL k%, base%, camOff!, pf!, ip%, t!, z!, st%
-  LOCAL tProj!, tBg!, tRows!, tLoop!, tAff!, tDraw!, tCopy!, tLogic!
+  LOCAL tPLoop!, tProj!, tBg!, tRows!, tLoop!, tAff!, tDraw!, tCopy!, tLogic!
   z! = pZ!
   FOR k% = 1 TO n%
     pZ! = (k% * nSeg% \ (n% + 1)) * SEG_LEN!
     UpdateCamera 0
-    t! = TIMER
     base% = INT(camZ! / SEG_LEN!)
     camOff! = camZ! - base% * SEG_LEN!
+    t! = TIMER
+    ProjectTrackLoop base%, camOff!
+    INC tPLoop!, TIMER - t!
+    t! = TIMER
     ProjectTrack base%, camOff!
     PlaceCars camOff!
     INC tProj!, TIMER - t!
@@ -167,10 +170,52 @@ SUB Profile(n%)
   pZ! = z!
   UpdateCamera 0
   Note "PROFILE ms/frame over " + STR$(n%) + " views (dd=" + STR$(dd%) + "):"
-  Note "  project " + STR$(tProj! / n%, 0, 2) + "  background " + STR$(tBg! / n%, 0, 2)
+  Note "  project " + STR$(tProj! / n%, 0, 2) + " (old loop " + STR$(tPLoop! / n%, 0, 2) + ")  background " + STR$(tBg! / n%, 0, 2)
   Note "  road rows " + STR$(tRows! / n%, 0, 2) + " (old loop " + STR$(tLoop! / n%, 0, 2) + ")  affine " + STR$(tAff! / n%, 0, 2)
   Note "  things " + STR$(tDraw! / n%, 0, 2) + "  present " + STR$(tCopy! / n%, 0, 2) + "  logic " + STR$(tLogic! / n%, 0, 2)
-  Note "  total " + STR$((tProj! + tBg! + tRows! + tAff! + tDraw! + tCopy! + tLogic!) / n%, 0, 2) + " (without the old loop)"
+  Note "  total " + STR$((tProj! + tBg! + tRows! + tAff! + tDraw! + tCopy! + tLogic!) / n%, 0, 2) + " (without the old loops)"
+END SUB
+
+' The projection as it was before the MATH version: one BASIC statement
+' group per segment boundary. Kept only to time against ProjectTrack.
+SUB ProjectTrackLoop(base%, camOff!)
+  LOCAL i%, s%, x!, dx!, dz!, sc!, camXw!, maxy%
+  camXw! = camX! * ROAD_W!
+  x! = 0
+  dx! = -sCurve!(base% MOD nSeg%) * camOff! / SEG_LEN!
+  maxy% = SH%
+  FOR i% = 0 TO dd%
+    s% = (base% + i%) MOD nSeg%
+    qSeg%(i%) = s%
+    dz! = i% * SEG_LEN! - camOff!
+    IF dz! > NEAR_Z! THEN
+      sc! = camDepth! * HW% / dz!
+      qS!(i%) = sc!
+      qX%(i%) = MAX(-PIX_CLAMP%, MIN(PIX_CLAMP%, HW% + sc! * (x! - camXw!)))
+      qY%(i%) = MAX(-PIX_CLAMP%, MIN(PIX_CLAMP%, HH% - sc! * (sY!(s%) - camY!)))
+      qW%(i%) = MIN(PIX_CLAMP%, sc! * ROAD_W!)
+    ELSE
+      qS!(i%) = 0
+    END IF
+    qVis%(i%) = 0
+    qCar%(i%) = -1
+    ' the crest line in front of segment i-1: rows below it are nearer ground
+    IF i% > 0 THEN qClip%(i% - 1) = maxy%
+    ' segment i-1 spans boundaries i-1 and i
+    IF i% > 0 THEN
+      IF qS!(i% - 1) > 0 THEN
+        IF sFlag%(qSeg%(i% - 1)) AND F_TUNNEL% THEN
+          qVis%(i% - 1) = 1
+        ELSEIF qY%(i%) < qY%(i% - 1) AND qY%(i%) < maxy% THEN
+          qVis%(i% - 1) = 1
+        END IF
+        IF qVis%(i% - 1) AND qY%(i%) < maxy% THEN maxy% = qY%(i%)
+      END IF
+    END IF
+    INC x!, dx!
+    INC dx!, sCurve!(s%)
+  NEXT i%
+  MergeRuns
 END SUB
 
 ' The road rows as they were before RoadRows: one BASIC statement group per

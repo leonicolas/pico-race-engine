@@ -139,6 +139,8 @@ def check_program(prog, errs):
                     (consts if u.startswith("CONST") else globals_).add(name)
                     if arr:
                         arrays.add(name)
+                if u.startswith("CONST "):
+                    check_const_types(path, no, line, err)
 
     # pass 2: per-procedure checks
     decls = []                      # (NAME, routine or None, path, line)
@@ -282,6 +284,22 @@ def check_data(game, errs):
                 errs.append(str(e))
     except H.DataError as e:
         errs.append(str(e))
+
+
+def check_const_types(path, no, line, err):
+    """CONST takes its type from the value, not the name: CONST A! = 200 is
+    an integer constant and the firmware stops with "Conflicting variable
+    type". A float constant needs a float value (200.0), and an integer
+    constant must not have one (a '/' always gives a float)."""
+    body = re.sub(r"^\s*CONST\s+", "", line, flags=re.I)
+    for part in re.split(r",(?![^()]*\))", body):
+        name, _, expr = part.partition("=")
+        name, expr = name.strip(), expr.strip()
+        is_float = bool(re.search(r"\d\.\d*|\.\d|\d[eE][-+]?\d|/|[A-Za-z_]\w*!|\bPI\b", expr, re.I))
+        if name.endswith("!") and not is_float:
+            err(path, no, f"CONST {name} = {expr} is an integer value: write it as a float (e.g. {expr}.0)")
+        elif name.endswith("%") and is_float:
+            err(path, no, f"CONST {name} = {expr} is a float value for an integer constant")
 
 
 def decl_names(s):
