@@ -10,12 +10,12 @@ SUB LoadTrack(f$)
   LOCAL skyA$, skyB$
   PalRestoreBase
   palOrigin% = 2
-  curFile$ = f$
+  curFile$ = LEFT$(f$, 64)
   curLineNo% = 0
   nSeg% = 0
   nObj% = 0
   nBg% = 0
-  trackName$ = f$
+  trackName$ = LEFT$(f$, 40)
   trackLaps% = 3
   trackCars% = 5
   trackLanes% = 3
@@ -228,7 +228,7 @@ END SUB
 ' Track NAME from a .trk file without loading it (for the track list).
 FUNCTION TrackTitle$(f$)
   LOCAL l$
-  TrackTitle$ = f$
+  TrackTitle$ = LEFT$(f$, 40)
   OPEN f$ FOR INPUT AS #2
   DO WHILE NOT EOF(#2)
     LINE INPUT #2, l$

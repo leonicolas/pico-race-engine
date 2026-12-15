@@ -254,6 +254,8 @@ def check_program(prog, errs):
         for other, oscope, opath, ono in seen.get(b, []):
             if other != name and (oscope is None or scope is None or oscope == scope):
                 err(path, no, f"{name} clashes with {other} ({opath}:{ono}): same name, different type")
+            elif other == name and scope is None and oscope is None:
+                err(path, no, f"{name} is already declared at {opath}:{ono} (DIM/CONST twice; MMBasic names ignore case)")
         seen.setdefault(b, []).append((name, scope, path, no))
 
     # function calls: arity

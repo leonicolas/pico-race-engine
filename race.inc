@@ -121,7 +121,7 @@ FUNCTION PlayerPlace%()
 END FUNCTION
 
 SUB ShowMsg(m$, t!)
-  msg$ = m$
+  msg$ = LEFT$(m$, 24)
   msgT! = t!
 END SUB
 

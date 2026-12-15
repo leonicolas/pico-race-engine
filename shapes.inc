@@ -9,7 +9,7 @@
 SUB LoadShapes(f$)
   LOCAL l$, cmd$, cur%, i%, nvt%, ang!, ca!, sa!, src%, p%, k%, x!, y!, c$
   LOCAL shipP$, shipL$, shipR$, shipV$
-  curFile$ = f$
+  curFile$ = LEFT$(f$, 64)
   curLineNo% = 0
   palOrigin% = 1
   cur% = -1
