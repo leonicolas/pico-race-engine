@@ -2,31 +2,15 @@
 ' util.inc - data-file line parsing, easing, seeded random numbers.
 ' ============================================================================
 
-' Remove leading/trailing spaces and tabs.
-FUNCTION Trim$(s$)
-  LOCAL a%, b%
-  a% = 1
-  b% = LEN(s$)
-  DO WHILE a% <= b%
-    IF MID$(s$, a%, 1) <> " " AND MID$(s$, a%, 1) <> CHR$(9) THEN EXIT DO
-    INC a%
-  LOOP
-  DO WHILE b% >= a%
-    IF MID$(s$, b%, 1) <> " " AND MID$(s$, b%, 1) <> CHR$(9) THEN EXIT DO
-    INC b%, -1
-  LOOP
-  Trim$ = MID$(s$, a%, b% - a% + 1)
-END FUNCTION
-
 ' Make l$ the current data line: strip the ' comment, count the comma fields.
 ' curN% = 0 for a blank/comment line.
 SUB SetLine(l$)
   LOCAL p%, i%
   p% = INSTR(l$, "'")
   IF p% > 0 THEN
-    curLine$ = Trim$(LEFT$(l$, p% - 1))
+    curLine$ = TRIM$(LEFT$(l$, p% - 1), " " + CHR$(9), "B")
   ELSE
-    curLine$ = Trim$(l$)
+    curLine$ = TRIM$(l$, " " + CHR$(9), "B")
   END IF
   IF curLine$ = "" THEN
     curN% = 0
@@ -43,7 +27,7 @@ FUNCTION Fld$(n%)
   IF n% > curN% THEN
     Fld$ = ""
   ELSE
-    Fld$ = Trim$(FIELD$(curLine$, n%, ","))
+    Fld$ = TRIM$(FIELD$(curLine$, n%, ","), " " + CHR$(9), "B")
   END IF
 END FUNCTION
 
