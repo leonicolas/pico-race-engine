@@ -310,9 +310,12 @@ SUB PalMarkUsed
     p% = PalFind%("car" + STR$(l% + 1))
     IF p% >= 0 THEN palUse%(p%) = l% < trackCars%
   NEXT l%
-  shUse%(shShipC%) = 1
-  shUse%(shShipL%) = 1
-  shUse%(shShipR%) = 1
+  IF shShipC% >= 0 THEN
+    shUse%(shShipC%) = 1
+    shUse%(shShipL%) = 1
+    shUse%(shShipR%) = 1
+    shUse%(shRival%) = 1
+  END IF
   FOR o% = 0 TO nObj% - 1
     shUse%(oShape%(o%)) = 1
   NEXT o%

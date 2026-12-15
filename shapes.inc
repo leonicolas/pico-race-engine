@@ -1,11 +1,14 @@
 ' ============================================================================
 ' shapes.inc - vector shape library (shapes.dat) and EmitShape.
 ' Shapes are polygon lists in lateral units (1.0 = road half-width), y up,
-' origin on the ground at the object's position. See shapes.dat for the format.
+' origin on the ground at the object's position. The format is in README.md
+' (Shape file). The shape file names the ship shapes with a SHIPS line;
+' SetShips can change them afterwards.
 ' ============================================================================
 
 SUB LoadShapes(f$)
   LOCAL l$, cmd$, cur%, i%, nvt%, ang!, ca!, sa!, src%, p%, k%, x!, y!, c$
+  LOCAL shipP$, shipL$, shipR$, shipV$
   curFile$ = f$
   curLineNo% = 0
   palOrigin% = 1
@@ -21,6 +24,12 @@ SUB LoadShapes(f$)
     IF curN% > 0 THEN
       cmd$ = UCASE$(Fld$(1))
       SELECT CASE cmd$
+        CASE "SHIPS"
+          NeedFields 5
+          shipP$ = Fld$(2)
+          shipL$ = Fld$(3)
+          shipR$ = Fld$(4)
+          shipV$ = Fld$(5)
         CASE "COLOR", "COLOUR"
           NeedFields 5
           PalSet Fld$(2), FldI%(3), FldI%(4), FldI%(5)
@@ -95,9 +104,20 @@ SUB LoadShapes(f$)
     END IF
   LOOP
   CLOSE #2
-  shShipC% = ShapeId%("ship_c")
-  shShipL% = ShapeId%("ship_l")
-  shShipR% = ShapeId%("ship_r")
+  ' names resolved at the end, so SHIPS may come before the shapes
+  IF shipP$ = "" THEN DataError "no SHIPS line (player, left, right, rival shapes)"
+  SetShips shipP$, shipL$, shipR$, shipV$
+END SUB
+
+' Which shapes are the ships: the player's (straight, banked left, banked
+' right) and the opponents' (drawn in each opponent's colour where the
+' shape uses BODY). LoadShapes sets them from the shape file's SHIPS line;
+' a game may call this after EngineInit to switch ships, then UseTrack.
+SUB SetShips(player$, playerL$, playerR$, rival$)
+  shShipC% = ShapeId%(player$)
+  shShipL% = ShapeId%(playerL$)
+  shShipR% = ShapeId%(playerR$)
+  shRival% = ShapeId%(rival$)
 END SUB
 
 SUB AddShapeVert(s%, x!, y!)

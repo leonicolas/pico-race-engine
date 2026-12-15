@@ -2,7 +2,8 @@
 ' core.inc - engine entry points: tuning defaults, start-up, per-frame step,
 ' shut-down. A game calls EngineInit once, may then change any tuning
 ' variable (see EngineDefaults), and drives races with UseTrack, RaceSetup
-' and EngineStep. See README.md for a complete minimal game.
+' and EngineStep.
+' See README.md for a complete minimal game.
 ' ============================================================================
 
 ' Default tuning. Every value is a global variable (globals.inc), so a game
@@ -40,6 +41,10 @@ SUB EngineDefaults
   optMusic% = 1
   musicFile$ = ""
   sfxFile$ = ""
+  shShipC% = -1
+  shShipL% = -1
+  shShipR% = -1
+  shRival% = -1
 END SUB
 
 ' Start the engine: MODE 2, buffers, renderer detection, palette, shapes,

@@ -118,9 +118,6 @@ SUB LoadTrack(f$)
         CASE "OBJ"
           NeedFields 3
           AddObj ShapeId%(Fld$(2)), FldF!(3)
-        CASE "BOOST"
-          NeedFields 2
-          AddObj ShapeId%("boostpad"), FldF!(2)
         CASE ELSE
           DataError "unknown directive " + cmd$
       END SELECT
@@ -128,7 +125,7 @@ SUB LoadTrack(f$)
   LOOP
   CLOSE #2
   IF nSeg% < MAX_DD% + 2 THEN DataError "track too short: " + STR$(nSeg%) + " segments, needs " + STR$(MAX_DD% + 2)
-  IF (sObj%(nSeg%) >> 16) > 0 THEN DataError "OBJ/BOOST after the last segment"
+  IF (sObj%(nSeg%) >> 16) > 0 THEN DataError "OBJ after the last segment"
   ' close the loop: spread any height difference over the whole lap
   drift! = curY! - sY!(0)
   FOR i% = 0 TO nSeg% - 1

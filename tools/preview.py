@@ -3,7 +3,7 @@
 the engine (render.inc / fast.inc, via tools/engine.py).
 
 usage: preview.py TRACK.trk SEGMENT OUT.png [--px X] [--dd N] [--mono|--bw]
-                  [--scale N] [--cars] [--bank -1|0|1] [--sheet N] [--vga] [--poly] [--shapes FILE]
+                  [--scale N] [--cars] [--bank -1|0|1] [--sheet N] [--vga] [--poly] [--shapes FILE] [--ships P,L,R,RIVAL]
 
 --cars     put the opponents a few segments ahead
 --sheet N  instead of one view, a contact sheet of N views around the lap
@@ -23,6 +23,7 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--px", type=float, default=0.0)
     ap.add_argument("--dd", type=int, default=60)
+    ap.add_argument("--ships", help="PLAYER,LEFT,RIGHT,RIVAL shape names (default: the shape file's SHIPS line)")
     ap.add_argument("--shapes", help="shape file (default: shapes.dat in the folder above the track's)")
     ap.add_argument("--mono", action="store_const", const=1, default=0, help="retro mono (green phosphor)")
     ap.add_argument("--bw", action="store_const", const=2, dest="mono", help="black & white")
@@ -36,7 +37,12 @@ def main():
     from PIL import Image
 
     pal = H.Palette()
-    shapes = H.Shapes(a.shapes or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(a.track))), "shapes.dat"), pal)
+    game = os.path.dirname(os.path.dirname(os.path.abspath(a.track)))
+    shapes = H.Shapes(a.shapes or os.path.join(game, "shapes.dat"), pal)
+    if a.ships:
+        if len(a.ships.split(",")) != 4:
+            sys.exit("--ships wants PLAYER,LEFT,RIGHT,RIVAL")
+        shapes.set_ships(*a.ships.split(","))
     tr = H.Track(a.track, pal, shapes)
     atlas = H.build_atlas(tr)
     tab = None if a.poly else H.build_fast(tr, shapes, atlas)

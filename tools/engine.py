@@ -270,9 +270,13 @@ class Shapes:
         pal.origin = 1
         L = Lines(path)
         cur = -1
+        ships = None
         for f in L:
             cmd = f[0].upper()
-            if cmd in ("COLOR", "COLOUR"):
+            if cmd == "SHIPS":
+                L.need(5)
+                ships = f[1:5]
+            elif cmd in ("COLOR", "COLOUR"):
                 L.need(5)
                 pal.set(f[1], L.int(2), L.int(3), L.int(4), L)
             elif cmd == "SHAPE":
@@ -318,9 +322,15 @@ class Shapes:
         nvert = sum(len(pts) for p in self.polys for _, pts in p)
         if npoly > K["MAX_SPOLY"] + 1 or nvert > K["MAX_SVERT"] + 1:
             raise DataError(f"shape table full ({npoly} polys, {nvert} vertices)")
-        for need in ("ship_c", "ship_l", "ship_r", "boostpad"):
-            self.id(need)
         self.npoly, self.nvert = npoly, nvert
+        if not ships:
+            raise DataError(f"{os.path.relpath(path)}: no SHIPS line (player, left, right, rival shapes)")
+        self.set_ships(*ships)
+
+    def set_ships(self, player, left, right, rival):
+        """Like SetShips in shapes.inc: ids of the player's ship (straight,
+        banked left, banked right) and the opponents' ship."""
+        self.ship = dict(c=self.id(player), l=self.id(left), r=self.id(right), rival=self.id(rival))
 
     def _add(self, s, c, pts):
         self.polys[s].append((c, pts))
@@ -468,16 +478,13 @@ class Track:
             elif cmd == "OBJ":
                 L.need(3)
                 pending.append((shapes.id(f[1], L), L.num(2)))
-            elif cmd == "BOOST":
-                L.need(2)
-                pending.append((shapes.id("boostpad"), L.num(1)))
             else:
                 L.err(f"unknown directive {cmd}")
         n = len(self.curve)
         if n < K["MAX_DD"] + 2:
             L.err(f"track too short: {n} segments, needs {K['MAX_DD'] + 2}")
         if pending:
-            L.err("OBJ/BOOST after the last segment")
+            L.err("OBJ after the last segment")
         nobj = sum(len(o) for o in self.objs)
         if nobj > K["MAX_OBJ"] + 1:
             L.err(f"too many objects ({nobj}, max {K['MAX_OBJ'] + 1})")
@@ -508,7 +515,7 @@ class Track:
             k = pal.find(f"car{c + 1}")
             if k >= 0:
                 use[k] = c < self.cars
-        used_shapes = {shapes.id("ship_c"), shapes.id("ship_l"), shapes.id("ship_r")}
+        used_shapes = set(shapes.ship.values()) if shapes.ship else set()
         used_shapes |= {sh for objs in self.objs for sh, _ in objs}
         for sh in used_shapes:
             for c, _ in shapes.polys[sh]:
@@ -723,10 +730,10 @@ def render(track, shapes, view, mono=False, atlas=None, fixed=False):
                 emit(sh, xa + ox * wa, ya, wa, 0)
         for fr, cx, col in qCar.get(i, []):
             u = wa + (wb - wa) * fr
-            emit(shapes.id("ship_c"), xa + (xb - xa) * fr + cx * u, ya + (yb - ya) * fr, u, S(col))
+            emit(shapes.ship["rival"], xa + (xb - xa) * fr + cx * u, ya + (yb - ya) * fr, u, S(col))
         if i == ip:
             u = wa + (wb - wa) * pf
-            sh = shapes.id({-1: "ship_l", 0: "ship_c", 1: "ship_r"}[view.bank])
+            sh = shapes.ship[{-1: "l", 0: "c", 1: "r"}[view.bank]]
             emit(sh, xa + (xb - xa) * pf + view.pX * u, ya + (yb - ya) * pf, u, S("player"))
         if f & K["F_PORTAL"]:
             yca = ya - qS[i] * K["TUN_H"]
@@ -785,7 +792,7 @@ def build_fast(track, shapes, atlas):
     top = max([b["src"] + b["h"] for b in track.bg] + [0])
     used = sorted({s for objs in track.objs for s, x in objs})
     psc = K["CAMDEPTH"] * HW / K["PLAYERZ"] * K["ROAD_W"]
-    ships = [shapes.id("ship_l"), shapes.id("ship_c"), shapes.id("ship_r")]
+    ships = [shapes.ship["l"], shapes.ship["c"], shapes.ship["r"]]
     for size in range(40, 15, -8):
         spr = []
 
@@ -802,7 +809,7 @@ def build_fast(track, shapes, atlas):
         for s in ships:
             add(s, S("player"), psc)
         for c in range(track.cars):
-            add(ships[1], S(f"car{c + 1}"), K["SPR_CAR"] * size / 40)
+            add(shapes.ship["rival"], S(f"car{c + 1}"), K["SPR_CAR"] * size / 40)
         for s in used:
             add(s, 0, -size)
         x, y, sh, ok = 0, top, 0, True
@@ -1012,7 +1019,7 @@ def render_fast(track, shapes, view, atlas, tab, mono=False, fixed=False):
             emit(s, x, y, sc, body)
 
     TW = K["TUN_W"]
-    ships = [shapes.id("ship_l"), shapes.id("ship_c"), shapes.id("ship_r")]
+    ships = [shapes.ship["l"], shapes.ship["c"], shapes.ship["r"]]
     for i in range(dd - 1, -1, -1):
         if qS[i] <= 0:
             continue
@@ -1036,7 +1043,7 @@ def render_fast(track, shapes, view, atlas, tab, mono=False, fixed=False):
                 thing(tab["shape"].get(sh_), sh_, xa + ox * wa, ya, wa, 0)
         for c, fr, cx in qCar.get(i, []):
             u = wa + (wb - wa) * fr
-            thing(tab["car"][c] if c < len(tab["car"]) else None, ships[1], xa + (xb - xa) * fr + cx * u,
+            thing(tab["car"][c] if c < len(tab["car"]) else None, shapes.ship["rival"], xa + (xb - xa) * fr + cx * u,
                   ya + (yb - ya) * fr, u, S(view.cars[c][2]))
         if i == ip:
             u = wa + (wb - wa) * pf

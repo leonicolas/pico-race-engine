@@ -30,7 +30,7 @@ mygame/                  the folder copied to the SD card
   mygame.bas             the game's main program
   game.inc, hud.inc ...  the game's own modules
   engine/                this repository (git submodule)
-  shapes.dat             vector shapes (must include the ones the engine needs)
+  shapes.dat             vector shapes: the game's ships and scenery
   tracks/*.trk           tracks
   music/                 optional MOD music and sound effects
 ```
@@ -81,7 +81,7 @@ You don't need to copy `engine/tools/` or the `.md` files to the card, but they 
 
 ## A minimal game
 
-This is a complete program: one track, a countdown, three laps and a small HUD. Save it as `mygame.bas` next to `engine/`, with a `shapes.dat` and a `tracks/` folder. Hyperlane's `shapes.dat` and tracks are a good starting point.
+This is a complete program: one track, a countdown, three laps and a small HUD. Save it as `mygame.bas` next to `engine/`, with a `shapes.dat` (which must name its ships with a `SHIPS` line) and a `tracks/` folder. Hyperlane's `shapes.dat` and tracks are a good starting point.
 
 ```basic
 OPTION EXPLICIT
@@ -176,6 +176,7 @@ Hyperlane's `racer.bas`, `hud.inc` and `menu.inc` show the full version: a title
 | `EngineInit shapes$` | `EngineDefaults`, `MODE 2`, creates the buffers, detects the drawing paths, builds the palette, loads the shape file, sets up input. Call once. |
 | `EngineDefaults` | Resets every tuning variable to its default (called by `EngineInit`) |
 | `ScanTracks folder$` | Lists `folder$/*.trk` into `trkFile$(0..nTrk%-1)` and their titles into `trkName$()` |
+| `SetShips player$, left$, right$, rival$` | Switches the ship shapes (the shape file's `SHIPS` line sets them at load). Call `UseTrack` after it. |
 | `UseTrack file$` | Loads a track, builds its backdrop and sprite atlas, puts every ship on the grid |
 | `RaceSetup` | Restarts the race on the loaded track (grid, countdown) |
 | `ReadInput` | Reads keyboard and gamepad into the `in*` variables. Call once per frame. |
@@ -289,11 +290,13 @@ Shapes are flat vector drawings that stand upright on the track. Units are road 
 | `POLY, colour, x1,y1, x2,y2, x3,y3 [, ...]` | A filled polygon of 3 or more points. Colour `BODY` = the colour of the ship using the shape. |
 | `COPY, source, roll, pivot_y` | Append another shape's polygons rolled by `roll` degrees around `(0, pivot_y)` |
 | `END` | End of the shape |
+| `SHIPS, player, left, right, rival` | **Required, once.** Which shapes are the ships: the player's straight, banked left and banked right (shown while steering), and the opponents' (each drawn in its own colour where the shape uses `BODY`). May come before the shapes it names. |
 
 - Polygons are drawn in order (later ones on top).
 - Put the silhouette first: far away, only the first polygon is drawn.
 - A shape made only of axis-aligned rectangles scales cleanly as a sprite at any size. Other shapes switch to polygons when magnified more than 3×.
-- **Required shapes:** `ship_c`, `ship_l`, `ship_r` (the player and opponent ships, straight and banked left/right) and `boostpad`.
+- A shape of kind `BOOST` is a boost pad: a ship driving over it gets a boost. Tracks place it like any object (`OBJ`).
+- The engine knows no shape names: everything a track or the ships use comes from the game's shape file.
 
 ### Track files
 
@@ -356,8 +359,7 @@ The total climb of a lap is evened out so the end meets the start.
 | `TUNNEL, ON` / `TUNNEL, OFF` | Segments built while ON are in a tunnel |
 | `DECO, slot, shape, x, every` | From here on, `shape` at lateral `x` every `every` segments. 1.0 = road edge, negative = left. Slots 0–4 run together. |
 | `DECO, slot, OFF` | Stop a slot |
-| `OBJ, shape, x` | One object on the next segment |
-| `BOOST, x` | A boost pad on the next segment |
+| `OBJ, shape, x` | One object on the next segment (a `BOOST`-kind shape is a boost pad) |
 
 A track needs at least 102 segments (up to 2000) and up to 900 objects.
 
@@ -372,7 +374,7 @@ BG, HILLS, 80, 40, 0.5, 3, grass2, grass1
 DECO, 0, lamp, -1.4, 6
 STRAIGHT, 40
 SEG, 20, 30, 20, 4, 0       ' right-hander
-BOOST, 0
+OBJ, boostpad, 0             ' a BOOST-kind shape
 SEG, 10, 10, 10, 0, 12      ' crest
 TUNNEL, ON
 SEG, 20, 40, 20, -3, -12    ' left-hander downhill in a tunnel

@@ -75,7 +75,7 @@ DIM shP0%(MAX_SHAPE%), shPN%(MAX_SHAPE%), shKind%(MAX_SHAPE%)
 DIM shW!(MAX_SHAPE%), shExt!(MAX_SHAPE%), nShape%
 DIM spN%(MAX_SPOLY%), spC%(MAX_SPOLY%), spV0%(MAX_SPOLY%), nSPoly%
 DIM svX!(MAX_SVERT%), svY!(MAX_SVERT%), nSVert%
-DIM shShipC%, shShipL%, shShipR%
+DIM shShipC%, shShipL%, shShipR%, shRival%   ' ship shapes (SetShips; -1 until set)
 
 ' ---- palette ----
 DIM palName$(NLOG%) LENGTH 12   ' logical colours (names from the data files)

@@ -372,7 +372,7 @@ SUB RenderTrack
       DO WHILE c% >= 0
         fr! = carF!(c%)
         u! = wa! + (wb! - wa!) * fr!
-        EmitShape shShipC%, xa! + (xb! - xa!) * fr! + cX!(c%) * u!, ya% + (yb% - ya%) * fr!, u!, carSlot%(c%)
+        EmitShape shRival%, xa! + (xb! - xa!) * fr! + cX!(c%) * u!, ya% + (yb% - ya%) * fr!, u!, carSlot%(c%)
         c% = carNx%(c%)
       LOOP
       ' the player ship

@@ -198,7 +198,7 @@ SUB BuildSprites
     AddSprite shShipC%, kPlayer%, sc!
     AddSprite shShipR%, kPlayer%, sc!
     FOR k% = 0 TO nCar% - 1
-      AddSprite shShipC%, carSlot%(k%), SPR_CAR! * d% / 40
+      AddSprite shRival%, carSlot%(k%), SPR_CAR! * d% / 40
     NEXT k%
     FOR s% = 0 TO nShape% - 1
       IF used%(s%) THEN AddSprite s%, 0, -d%
@@ -402,7 +402,7 @@ SUB RenderFast
       DO WHILE c% >= 0
         fr! = carF!(c%)
         u! = wa! + (wb! - wa!) * fr!
-        DrawThing carSpr%(c%), shShipC%, xa! + (xb! - xa!) * fr! + cX!(c%) * u!, ya% + (yb% - ya%) * fr!, u!, carSlot%(c%)
+        DrawThing carSpr%(c%), shRival%, xa! + (xb! - xa!) * fr! + cX!(c%) * u!, ya% + (yb% - ya%) * fr!, u!, carSlot%(c%)
         c% = carNx%(c%)
       LOOP
       IF i% = ip% THEN

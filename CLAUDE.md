@@ -42,7 +42,7 @@ The track is a looped array of short segments (`SEG_LEN` world units). Each segm
 2. **Emit** (far→near, painter's algorithm): for every segment, its polygons (ground band, rumble strips, road, lane marks, tunnel ceiling/walls, portal), then its trackside objects, then any cars on it, are appended to one polygon batch (`pn%/pc%/vx%/vy%`).
 3. **Draw**: `FlushBatch` draws the batch. Batched `POLYGON` draws nothing on the user's device, so `DetectDrawMode` (from `VideoInit`) draws a test batch, reads it back with `PIXEL`, and picks the first method that works: 0 = one batched `POLYGON`, 1 = one batched `TRIANGLE` (fans, ended by an all -1 entry), 2 = one `POLYGON` per polygon (always works, slowest; the user's device needs it). Array-form `BOX` doesn't draw into F on that firmware either, so the sky is one `BOX` per band; avoid array-form drawing commands into F unless `bench`/`diag` show they work.
 
-Trackside objects and ships are **vector shapes** (polygon lists, units of road half-widths). Shapes smaller than a threshold are skipped; below `LOD_SC!` only their first polygon (the silhouette) is emitted. A game's shape file must define `ship_c`, `ship_l`, `ship_r` and `boostpad`.
+Trackside objects and ships are **vector shapes** (polygon lists, units of road half-widths). Shapes smaller than a threshold are skipped; below `LOD_SC!` only their first polygon (the silhouette) is emitted. The engine knows **no shape names**: the game's shape file names its ships with `SHIPS, player, left, right, rival` (resolved at the end of `LoadShapes`; `SetShips` switches them), and any shape of kind `BOOST` is a boost pad placed with `OBJ`. Keep it that way — nothing game-specific in the engine.
 
 ### Fast renderer (`fast.inc`) — the normal path
 
@@ -69,7 +69,7 @@ Data files name colours freely with full RGB — **logical colours** (`palName$/
 
 ### Simulation
 
-- `physics.inc` – player: speed/accel/brake, steering, centrifugal drift on curves, off-road slowdown, slope effect, tunnel-wall scraping, boost pads, collisions with solid objects and cars; camera follows laterally with lag (`camX!` → `pX!`), and the ship banks (`ship_l`/`ship_c`/`ship_r`). `pX!` is in road half-widths (|pX| > 1 is off-road).
+- `physics.inc` – player: speed/accel/brake, steering, centrifugal drift on curves, off-road slowdown, slope effect, tunnel-wall scraping, boost pads, collisions with solid objects and cars; camera follows laterally with lag (`camX!` → `pX!`), and the ship banks (the `SHIPS` left/right shapes, `shShipL%`/`shShipR%`). `pX!` is in road half-widths (|pX| > 1 is off-road).
 - `ai.inc` – opponents: per-car top speed (`aiMin!`/`aiRng!`, read at `RaceSetup`), corner slowdown from curvature ahead, light rubber-banding (`aiAhead!`/`aiBehind!`), avoidance of slower cars/player ahead, lane changes.
 - `race.inc` – state machine (countdown → racing → done), lap counting at the start line, positions from `lap*trackLen + z`; the clock keeps running after the player finishes so later finishers get later times; `EstimateFinish` gives unfinished cars a time.
 - `audio.inc` – MOD music + `PLAY MODSAMPLE` effects (engine pitch follows speed). Effects only work while a MOD plays, so with music off it plays `sfxFile$` (same samples, silent song). Fixed sample numbers: 5 engine (looped), 6 crash, 7 boost, 8 beep, 9 go; 1–4 belong to the music.
